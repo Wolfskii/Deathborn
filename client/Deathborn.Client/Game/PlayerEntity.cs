@@ -529,6 +529,14 @@ public sealed class PlayerEntity
                 StartToolSwing(facingDir, CharacterClip.Water);
                 StartAbilityLock(0.28f);
                 break;
+            case PlayerActions.Mine:
+                StartToolSwing(facingDir, CharacterClip.Mine);
+                StartAbilityLock(0.28f);
+                break;
+            case PlayerActions.Chop:
+                StartToolSwing(facingDir, CharacterClip.Chop);
+                StartAbilityLock(0.28f);
+                break;
             case PlayerActions.Cook:
                 StartToolSwing(facingDir, CharacterClip.Plant);
                 StartAbilityLock(0.28f);

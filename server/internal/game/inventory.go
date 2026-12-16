@@ -49,7 +49,7 @@ func InventoryToDB(items []InventoryItem) []db.InventoryItem {
 }
 
 func maxStack(itemID string) int {
-	if IsCosmeticItem(itemID) || itemID == "house_key" {
+	if IsCosmeticItem(itemID) || itemID == "house_key" || IsSwordItem(itemID) {
 		return 1
 	}
 	if n := FarmItemMaxStack(itemID); n > 0 {

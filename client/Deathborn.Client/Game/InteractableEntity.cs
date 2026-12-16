@@ -4,7 +4,7 @@ using Deathborn.Client.Rendering;
 
 namespace Deathborn.Client.Gameplay;
 
-public enum InteractableKind { Generic, Tree, Rock, Chest, Npc, Fishing, Bank, Sign, Anvil, FarmPlot, CookingFire, GroundItem, FarmAnimal }
+public enum InteractableKind { Generic, Tree, Rock, Chest, Npc, Fishing, Bank, Sign, Anvil, Furnace, FarmPlot, CookingFire, GroundItem, FarmAnimal }
 
 public sealed class InteractableEntity
 {
@@ -22,11 +22,13 @@ public sealed class InteractableEntity
     public InteractableKind Kind;
     public Color Tint = new(0.55f, 0.45f, 0.32f);
     public float PickRadius = 20f;
+    /// <summary>Centre of the click area relative to <see cref="Position"/> (e.g. up onto a rock's body).</summary>
+    public Vector2 PickOffset;
     public float InteractRange = Config.InteractRange;
     public bool Highlighted;
 
     public bool IsNearPoint(Vector2 worldPos) =>
-        Vector2.Distance(Position, worldPos) <= PickRadius;
+        Vector2.Distance(Position + PickOffset, worldPos) <= PickRadius;
 
     public bool IsInRange(Vector2 from) =>
         Vector2.Distance(Position, from) <= InteractRange;
@@ -48,7 +50,8 @@ public sealed class InteractableEntity
             : $"You pick up {DisplayName}.",
         InteractableKind.Chest => $"You open {DisplayName}. It is empty for now.",
         InteractableKind.Bank => $"You approach {DisplayName}. Banking coming in a later milestone.",
-        InteractableKind.Anvil => $"You inspect {DisplayName}. Smithing coming in a later milestone.",
+        InteractableKind.Anvil => "Hold metal bars to forge a sword at the anvil.",
+        InteractableKind.Furnace => "Hold ore to smelt it into bars.",
         InteractableKind.Npc => $"{DisplayName} says: \"Stay alive out there.\"",
         InteractableKind.Sign => $"The sign reads: {DisplayName}",
         _ => $"Interacted with {DisplayName}.",

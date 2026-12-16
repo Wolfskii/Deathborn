@@ -27,6 +27,7 @@ type World struct {
 	mobMgr    *mobManager
 	nodes     map[int64]*resourceNode
 	nodeClock float64
+	stations  []worldmap.StationPoint // town forge; nil means ask the terrain
 	housing   *HousingIndex
 	drops     *WorldDropIndex
 	houseRev  uint64
@@ -43,7 +44,8 @@ func NewWorld(terrain *worldmap.Map) *World {
 		bossMgr:  newBossManager(),
 		mobMgr:   newMobManager(),
 		housing:  NewHousingIndex(),
-		nodes:    buildTreeNodes(terrain),
+		nodes:    buildResourceNodes(terrain),
+		stations: terrain.ForgeStations(),
 	}
 }
 

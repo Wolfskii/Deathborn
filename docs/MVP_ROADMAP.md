@@ -81,7 +81,8 @@ Built beyond the original plan: see [Built outside the original plan](#built-out
 
 Server-side zones (`server/internal/game/zones.go`) gate PvP and spawning.
 
-- [x] Starter Town, Northhaven, Westmere, Eastwatch, Southport are safe zones.
+- [x] Starter Town, Northhaven, Westmere, Eastwatch, Southport are safe zones. The four outer towns
+      were moved onto land on 2026-12-13; their old tile centres were in the sea after the 16 px map migration.
 - [x] PvP is allowed outside safe zones (`PvPAllowed`), and bosses and NPCs respect safe areas.
 - [x] House interiors and safe-zone exclusion rules.
 - [ ] Market and Bank as named safe zones. Danger zones (forest, mine, lake) are dropped.
@@ -98,12 +99,14 @@ Server-side zones (`server/internal/game/zones.go`) gate PvP and spawning.
 - [x] Woodcutting nodes: one per tree the map generates (`worldmap.TreePositions`). Server-authoritative
       `gather` message with range, level, depletion and bag checks. Nodes deplete for 45 s.
 - [x] The old `interact` XP grant (any target id containing "tree" or "rock") is removed.
-- [ ] Mining nodes. The rock kinds and their rewards are defined (`resourceDefs`), but no rock
-      positions are placed yet. Needs a decision on where rocks go.
-- [ ] Depleted trees still look like trees; only the interaction is disabled.
-- [x] Smithing skill: copper and iron ore smelt into bars at a kitchen or fireplace (iron needs level 15).
-      Ores have no source until mining nodes exist, so smelting cannot be used in play yet.
-- [ ] Anvil or forge and smithing equipment. Not started; only bars exist.
+- [x] Mining nodes: copper and iron rocks in veins (`worldmap/ore_rocks.go`), iron only 220+ tiles
+      from spawn. Rocks are solid and deplete for 60 s.
+- [x] Depleted trees draw as stumps and depleted rocks as bare rock. Chopping and mining play axe and
+      pickaxe swings that other players see.
+- [x] Smithing skill: copper and iron ore smelt into bars at a kitchen, fireplace, or the town furnace
+      (iron needs level 15).
+- [x] Town forge in Starter Town: furnace and anvil. The anvil forges copper and iron swords, which add
+      damage to sword strikes while carried. Armour and tool tiers are not started.
 - [x] Attack, Strength, Defense, and Hitpoints gain XP from PvP and PvE combat (see M4).
 
 ---

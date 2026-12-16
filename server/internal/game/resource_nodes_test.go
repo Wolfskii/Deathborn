@@ -3,6 +3,8 @@ package game
 import (
 	"strings"
 	"testing"
+
+	"github.com/deathborn/server/internal/worldmap"
 )
 
 // newGatherWorld builds a world with one tree and one iron rock at (100,100)
@@ -116,5 +118,42 @@ func TestNodeListReportsDepletedState(t *testing.T) {
 	}
 	if !list[0].Depleted || list[1].Depleted {
 		t.Fatalf("depleted flags wrong: %+v", list)
+	}
+}
+
+func TestResourceNodesIncludeOreRocksAfterTrees(t *testing.T) {
+	terrain, err := worldmap.LoadEmbedded()
+	if err != nil {
+		t.Fatalf("load embedded map: %v", err)
+	}
+	nodes := buildResourceNodes(terrain)
+	trees := len(terrain.TreePositions())
+	kinds := map[string]int{}
+	for id, n := range nodes {
+		kinds[n.kind]++
+		if n.kind == "tree" && id > int64(trees) {
+			t.Fatalf("tree node %d comes after the ore rocks; tree ids must not move", id)
+		}
+		if _, ok := resourceDefs[n.kind]; !ok {
+			t.Fatalf("node %d has kind %q with no resource definition", id, n.kind)
+		}
+	}
+	if kinds["tree"] != trees || kinds["rock_copper"] == 0 || kinds["rock_iron"] == 0 {
+		t.Fatalf("node kinds = %v, want %d trees plus copper and iron rocks", kinds, trees)
+	}
+}
+
+func TestMiningCopperGrantsOreAndMiningXP(t *testing.T) {
+	w := &World{
+		players: make(map[int64]*player),
+		nodes:   map[int64]*resourceNode{1: {id: 1, kind: "rock_copper", x: 100, y: 100}},
+	}
+	w.AddPlayer(1, "Miner", "human", PlayerAppearance{}, 110, 100, nil, 0, nil, "", PlayerVitals{})
+	res, msg, ok := w.ApplyGather(1, 1)
+	if !ok {
+		t.Fatalf("mining failed: %s", msg)
+	}
+	if res.Item.ItemID != "copper_ore" || res.Grant.SkillID != "mining" {
+		t.Fatalf("result = %+v, want copper ore trained in mining", res)
 	}
 }

@@ -149,6 +149,7 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
         net.InventoryUpdated += OnInventoryUpdated;
         net.FishResult += OnFishResult;
         net.CookResult += OnCookResult;
+        net.SmithResult += OnSmithResult;
         net.WorldItemRemoved += OnWorldItemRemoved;
         net.WorldItemAdded += OnWorldItemAdded;
         net.ServerError += OnServerError;
@@ -168,7 +169,6 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
         net.PrivateMessage += OnPrivateMessage;
         net.GatherResult += OnGatherResult;
         net.NodeState += OnNodeState;
-        LoadResourceNodes();
 
         if (net.LocalCharacterId >= 0 && !_players.ContainsKey(net.LocalCharacterId))
         {
@@ -193,6 +193,9 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
         WorldZones.Initialize(WorldMap.SwaroviaMainland);
         WorldZones.SetServerZones(_screens.Net.SpawnZones);
         WorldFoliage.Initialize(WorldMap.SwaroviaMainland);
+        // Nodes link to generated trees, so foliage must exist first.
+        LoadResourceNodes();
+        LoadForgeStations();
         WorldClouds.Initialize(WorldMap.SwaroviaMainland);
         // A saved layout wins over defaults; tools are only auto-added for a brand new character.
         if (!HotbarLayoutStore.TryRestore(_screens.Net.LocalCharacterId, _hotbar, _inventory))
@@ -264,6 +267,7 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
         net.InventoryUpdated -= OnInventoryUpdated;
         net.FishResult -= OnFishResult;
         net.CookResult -= OnCookResult;
+        net.SmithResult -= OnSmithResult;
         net.WorldItemRemoved -= OnWorldItemRemoved;
         net.WorldItemAdded -= OnWorldItemAdded;
         net.ServerError -= OnServerError;
@@ -2758,9 +2762,25 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
             return;
         }
 
+        if (target.Kind is InteractableKind.Furnace or InteractableKind.Anvil)
+        {
+            TrySmithAtStation(target);
+            return;
+        }
+
         if (target.NodeId > 0)
         {
-            _status = $"You chop {target.DisplayName}...";
+            var mining = target.Kind == InteractableKind.Rock;
+            _status = mining
+                ? $"You mine the {target.DisplayName.ToLowerInvariant()}..."
+                : $"You chop the {target.DisplayName.ToLowerInvariant()}...";
+            if (FindLocalPlayer() is { } swinger)
+            {
+                var toward = target.Position - swinger.Position;
+                swinger.StartToolSwing(
+                    toward.LengthSquared() > 0.01f ? toward : swinger.FacingDir,
+                    mining ? Rendering.Characters.CharacterClip.Mine : Rendering.Characters.CharacterClip.Chop);
+            }
             _screens.Net.SendGather(target.NodeId);
             return;
         }
@@ -2772,34 +2792,54 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
     /// <summary>Known resource nodes by server id. Depletion state is kept here as node_state arrives.</summary>
     private readonly Dictionary<long, ResourceNodeState> _resourceNodes = new();
 
+    /// <summary>
+    /// Server reach for gathering is <c>PickupRange + 16</c> (64 px) from the node. Stay a little
+    /// inside it, so the prompt never offers a gather the server then refuses as too far.
+    /// </summary>
+    private const float GatherInteractRange = 60f;
+
     private void LoadResourceNodes()
     {
         _resourceNodes.Clear();
+        _interactables.RemoveAll(i => i.NodeId > 0);
         foreach (var node in _screens.Net.SpawnNodes)
         {
             _resourceNodes[node.Id] = node;
             if (!node.Depleted)
                 AddResourceNodeInteractable(node);
         }
+        WorldFoliage.ApplyResourceNodes(_screens.Net.SpawnNodes);
     }
 
     private void AddResourceNodeInteractable(ResourceNodeState node)
     {
-        if (node.Kind != "tree")
-            return; // rock nodes are not placed yet
-        _interactables.Add(new InteractableEntity
+        var position = new Vector2((float)node.X, (float)node.Y);
+        var interactable = node.Kind switch
         {
-            Id = $"node:{node.Id}",
-            NodeId = node.Id,
-            DisplayName = "Tree",
-            Kind = InteractableKind.Tree,
-            Position = new Vector2((float)node.X, (float)node.Y),
-            Invisible = true,
-        });
+            "tree" => new InteractableEntity { DisplayName = "Tree", Kind = InteractableKind.Tree },
+            "rock_copper" => new InteractableEntity { DisplayName = "Copper Rock", Kind = InteractableKind.Rock },
+            "rock_iron" => new InteractableEntity { DisplayName = "Iron Rock", Kind = InteractableKind.Rock },
+            _ => null,
+        };
+        if (interactable == null) return;
+
+        interactable.Id = $"node:{node.Id}";
+        interactable.NodeId = node.Id;
+        interactable.Position = position;
+        interactable.Invisible = true;
+        interactable.InteractRange = GatherInteractRange;
+        if (interactable.Kind == InteractableKind.Rock)
+        {
+            // The anchor is the rock's base; clicks land on its body, about 8 px up.
+            interactable.PickOffset = new Vector2(0, -8f);
+            interactable.PickRadius = node.Large ? 15f : 12f;
+        }
+        _interactables.Add(interactable);
     }
 
     private void OnNodeState(NodeStateData data)
     {
+        WorldFoliage.SetNodeDepleted(data.Id, data.Depleted);
         if (!_resourceNodes.TryGetValue(data.Id, out var node))
             return;
         node.Depleted = data.Depleted;
@@ -3201,6 +3241,110 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
         FarmRpgUi.DrawCompactPanel(sb, plate, 0.96f * pop);
         SpriteFontSafe.DrawString(sb, font, label,
             new Vector2(plate.X + 12, plate.Y + 5), FarmRpgUi.Ink * pop, 0f, Vector2.Zero, textScale, SpriteEffects.None, 0f);
+    }
+
+    // --- Town forge -------------------------------------------------------------------------
+
+    /// <summary>Server reach is 48 px from the station's base; stay just inside it.</summary>
+    private const float ForgeInteractRange = 44f;
+
+    private static readonly (string Bar, string Name, int Bars, int Level)[] ForgeRecipes =
+    [
+        // Best first. Keep in sync with forgeRecipes in server/internal/game/forge.go.
+        ("iron_bar", "Iron Sword", 3, 20),
+        ("copper_bar", "Copper Sword", 2, 1),
+    ];
+
+    private static readonly (string Ore, int Level)[] SmeltableOres =
+    [
+        ("iron_ore", 15),
+        ("copper_ore", 1),
+    ];
+
+    private void LoadForgeStations()
+    {
+        _interactables.RemoveAll(i => i.Kind is InteractableKind.Furnace or InteractableKind.Anvil);
+        WorldFoliage.ApplyStations(_screens.Net.SpawnStations);
+        foreach (var station in _screens.Net.SpawnStations)
+        {
+            var furnace = station.Kind == "furnace";
+            if (!furnace && station.Kind != "anvil") continue;
+            _interactables.Add(new InteractableEntity
+            {
+                Id = $"station:{station.Kind}",
+                DisplayName = furnace ? "Furnace" : "Anvil",
+                Kind = furnace ? InteractableKind.Furnace : InteractableKind.Anvil,
+                Position = new Vector2((float)station.X, (float)station.Y),
+                PickOffset = new Vector2(0, furnace ? -14f : -8f),
+                PickRadius = furnace ? 14f : 11f,
+                InteractRange = ForgeInteractRange,
+                Invisible = true,
+            });
+        }
+    }
+
+    /// <summary>
+    /// Smelt or forge with the selected item, or else with the best thing in the bag the
+    /// player can use, so ore and bars need not be on the hotbar.
+    /// </summary>
+    private void TrySmithAtStation(InteractableEntity target)
+    {
+        var local = FindLocalPlayer();
+        if (local == null || local.IsDead) return;
+        var furnace = target.Kind == InteractableKind.Furnace;
+        var station = furnace ? "furnace" : "anvil";
+        var smithing = _skills.Level("smithing");
+
+        var selected = SelectedHotbarItemId();
+        string? itemId = null;
+        if (furnace)
+        {
+            if (SmeltableOres.Any(o => o.Ore == selected))
+                itemId = selected;
+            else
+                itemId = SmeltableOres.FirstOrDefault(o => smithing >= o.Level && _inventory.CountOf(o.Ore) > 0).Ore;
+            if (itemId == null)
+            {
+                _status = "You need ore to smelt. Mine copper or iron rocks first.";
+                return;
+            }
+        }
+        else
+        {
+            if (ForgeRecipes.Any(r => r.Bar == selected))
+                itemId = selected;
+            else
+                itemId = ForgeRecipes.FirstOrDefault(r => smithing >= r.Level && _inventory.CountOf(r.Bar) >= r.Bars).Bar;
+            if (itemId == null)
+            {
+                _status = "You need 2 copper bars (or 3 iron bars at smithing 20) to forge a sword.";
+                return;
+            }
+        }
+
+        var toward = target.Position - local.Position;
+        local.StartToolSwing(
+            toward.LengthSquared() > 0.01f ? toward : local.FacingDir,
+            furnace ? Rendering.Characters.CharacterClip.Plant : Rendering.Characters.CharacterClip.Mine);
+        var slot = itemId == selected ? SelectedHotbarInventorySlot() : -1;
+        _screens.Net.SendSmithAction(station, itemId, slot);
+        _status = furnace ? "You feed the furnace..." : "You hammer at the anvil...";
+    }
+
+    private void OnSmithResult(SmithResultData data)
+    {
+        var name = string.IsNullOrEmpty(data.Name) ? data.ItemId : data.Name;
+        if (data.Station == "anvil")
+        {
+            _status = $"You forge a {name}.";
+            _notifications.Push("Forged", name, NotificationKind.Success);
+            SfxPlayer.PlaySwordSwing();
+        }
+        else
+        {
+            _status = $"You smelt a {name}.";
+            _notifications.Push("Smelted", $"+1 {name}", NotificationKind.Info);
+        }
     }
 
     private void OnCookResult(CookResultData data)
@@ -4239,7 +4383,7 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
             used = CastHunterMark();
         else if (id == "second_wind")
             used = UseSecondWind();
-        else if (id == "farm_sword" || id == "slash")
+        else if (id is "farm_sword" or "copper_sword" or "iron_sword" or "slash")
         {
             if (entry.GetValueOrDefault("fromInventory") is true && !HasLinkedInventoryItem(entry))
             {
@@ -4612,10 +4756,13 @@ public sealed class WorldScreen : IScreen, IDebugInfoScreen
     {
         _harvestPendingUntil = 0;
         if (updated.OwnerId != _screens.Net.LocalCharacterId) return;
+        // The server omits an empty crop list, so either side can arrive as null.
+        if (previous.Crops == null) return;
+        var updatedCrops = updated.Crops ?? [];
         foreach (var before in previous.Crops)
         {
             if (!before.Ready) continue;
-            var after = updated.Crops.FirstOrDefault(c => c.Tx == before.Tx && c.Ty == before.Ty);
+            var after = updatedCrops.FirstOrDefault(c => c.Tx == before.Tx && c.Ty == before.Ty);
             if (after is { Ready: true }) continue;
             StartHarvestReveal(before);
             return;

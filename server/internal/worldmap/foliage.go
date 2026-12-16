@@ -16,6 +16,8 @@ const (
 	foliageTree
 	foliageRock
 	foliageWaterRock
+	foliageOre
+	foliageStation
 )
 
 type foliageCircle struct {
@@ -30,6 +32,11 @@ type foliageCircle struct {
 	squareBottom float64
 	// Full sprite AABB for homestead plot overlap (anchor at feet).
 	spriteLeft, spriteTop, spriteRight, spriteBottom float64
+	// Ore rocks only: which ore, and whether it is a double boulder.
+	ore   string
+	large bool
+	// Forge stations only: StationFurnace or StationAnvil.
+	station string
 }
 
 type foliageIndex struct {
@@ -45,6 +52,8 @@ func (m *Map) buildFoliage() *foliageIndex {
 		queryPad: 48,
 		cells:    make(map[[2]int][]int),
 	}
+	// The forge stands in Starter Town, where no trees grow, so it can go first.
+	m.placeForge(idx)
 	towns := m.townExclusions()
 	scale := m.TileSize / 16.0
 	townPad := foliageTownPad * scale
@@ -68,6 +77,7 @@ func (m *Map) buildFoliage() *foliageIndex {
 		}
 	}
 
+	m.placeOreVeins(idx, towns, townPad, spawnClear)
 	return idx
 }
 
@@ -562,10 +572,11 @@ func (m *Map) townExclusions() []townRect {
 	tileCenter := func(tx, ty int) (float64, float64) {
 		return (float64(tx) + 0.5) * ts, (float64(ty) + 0.5) * ts
 	}
-	nx, ny := tileCenter(234, 45)
-	wx, wy := tileCenter(39, 189)
-	ex, ey := tileCenter(229, 128)
-	sx, sy := tileCenter(112, 281)
+	// Same towns as shared/zones.json (TestFoliageTownsMatchZones keeps them in step).
+	nx, ny := tileCenter(1360, 440)
+	wx, wy := tileCenter(520, 880)
+	ex, ey := tileCenter(1480, 1280)
+	sx, sy := tileCenter(1134, 1842)
 	return []townRect{
 		{m.DefaultSpawnX, m.DefaultSpawnY, 148 * scale, 128 * scale},
 		{nx, ny, 136 * scale, 118 * scale},
@@ -573,6 +584,18 @@ func (m *Map) townExclusions() []townRect {
 		{ex, ey, 132 * scale, 116 * scale},
 		{sx, sy, 140 * scale, 120 * scale},
 	}
+}
+
+// TownRect is a town's centre and half size in world px.
+type TownRect struct{ CX, CY, HalfW, HalfH float64 }
+
+// TownExclusions returns the towns kept clear of trees and ore rocks.
+func (m *Map) TownExclusions() []TownRect {
+	var out []TownRect
+	for _, t := range m.townExclusions() {
+		out = append(out, TownRect{CX: t.cx, CY: t.cy, HalfW: t.halfW, HalfH: t.halfH})
+	}
+	return out
 }
 
 func (m *Map) inTown(towns []townRect, pad, x, y float64) bool {

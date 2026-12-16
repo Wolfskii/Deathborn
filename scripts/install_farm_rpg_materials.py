@@ -4,7 +4,7 @@
 Vendor pack -> role-based Content paths (no pack name in destinations):
   Icons/materials/<item>.png
 
-Covers woodcutting and mining resources, smelted bars, and mob loot.
+Covers woodcutting and mining resources, smelted bars, forged weapons, and mob loot.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ PACK = (
 CONTENT = REPO / "client/Deathborn.Client/Content"
 MGCB = CONTENT / "Content.mgcb"
 EXTRAS = "Icons/RPG icons/Extras"
+WEAPONS = "Icons/RPG icons/Weapons and Armor"
 
 # item id -> (sheet, column, row) in 16px cells. Keep ids in sync with
 # ItemCatalog.cs and the server's item ids.
@@ -38,6 +39,9 @@ ICONS: dict[str, tuple[str, int, int]] = {
     "bat_wing": (f"{EXTRAS}/Leather.png", 0, 0),
     "slime_gel": (f"{EXTRAS}/Gemstones.png", 5, 0),
     "boss_trophy": (f"{EXTRAS}/Gemstones.png", 1, 0),
+    # Anvil-forged weapons (column 0 is the plain icon, column 1 the outlined one).
+    "copper_sword": (f"{WEAPONS}/2. Cooper/Sword.png", 0, 0),
+    "iron_sword": (f"{WEAPONS}/3. Iron/Sword.png", 0, 0),
 }
 
 MGCB_BLOCK = """#begin {mgcb_path}

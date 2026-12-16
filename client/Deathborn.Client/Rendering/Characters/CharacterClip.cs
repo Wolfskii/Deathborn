@@ -19,6 +19,10 @@ public enum CharacterClip
     /// <summary>Same body strip as <see cref="Hoe"/> but empty-handed (planting, feeding).</summary>
     Plant,
     Water,
+    /// <summary>Hoe body swing with a pickaxe in hand (mining).</summary>
+    Mine,
+    /// <summary>Farm RPG "Axe and Sickle" swing with an axe in hand (woodcutting).</summary>
+    Chop,
     /// <summary>Both arms raised overhead (Farm RPG "Carrying - Idle"), e.g. showing off a catch.</summary>
     HoldUp,
 }

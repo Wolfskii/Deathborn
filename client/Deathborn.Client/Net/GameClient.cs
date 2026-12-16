@@ -31,6 +31,9 @@ public sealed class GameClient : IDisposable
     /// <summary>Gatherable nodes sent in welcome. Updated over time by node_state messages.</summary>
     public IReadOnlyList<ResourceNodeState> SpawnNodes { get; private set; } = [];
 
+    /// <summary>Town forge stations sent in welcome.</summary>
+    public IReadOnlyList<StationState> SpawnStations { get; private set; } = [];
+
     /// <summary>Named safe and danger regions from welcome.</summary>
     public IReadOnlyList<ZoneInfoDto> SpawnZones { get; private set; } = [];
     public string SpawnRace { get; private set; } = "human";
@@ -78,6 +81,7 @@ public sealed class GameClient : IDisposable
     public event Action<GatherResultData>? GatherResult;
     public event Action<NodeStateData>? NodeState;
     public event Action<CookResultData>? CookResult;
+    public event Action<SmithResultData>? SmithResult;
     public event Action<WorldItemRemovedData>? WorldItemRemoved;
     public event Action<WorldItemDropState>? WorldItemAdded;
     public event Action<string>? ServerError;
@@ -437,6 +441,13 @@ public sealed class GameClient : IDisposable
         Send("cook_action", new { itemId, slot });
     }
 
+    /// <summary>Use the town furnace or anvil with an item from the bag.</summary>
+    public void SendSmithAction(string station, string itemId, int slot)
+    {
+        if (LocalCharacterId < 0 || string.IsNullOrEmpty(itemId)) return;
+        Send("smith_action", new { station, itemId, slot });
+    }
+
     public void SendPickupItem(long dropId)
     {
         if (LocalCharacterId < 0 || dropId <= 0) return;
@@ -613,6 +624,7 @@ public sealed class GameClient : IDisposable
                 SpawnTotalXp = welcome.TotalXp;
                 SpawnInventory = welcome.Inventory ?? [];
                 SpawnNodes = welcome.Nodes ?? [];
+                SpawnStations = welcome.Stations ?? [];
                 SpawnZones = welcome.Zones ?? [];
                 SpawnHp = (float)welcome.Hp;
                 SpawnHpMax = (float)welcome.HpMax;
@@ -734,6 +746,10 @@ public sealed class GameClient : IDisposable
             case "cook_result":
                 var cookResult = env.Data.Deserialize<CookResultData>(JsonOpts);
                 if (cookResult != null) CookResult?.Invoke(cookResult);
+                break;
+            case "smith_result":
+                var smithResult = env.Data.Deserialize<SmithResultData>(JsonOpts);
+                if (smithResult != null) SmithResult?.Invoke(smithResult);
                 break;
             case "world_item_removed":
                 var itemRemoved = env.Data.Deserialize<WorldItemRemovedData>(JsonOpts);

@@ -41,6 +41,7 @@ CLIP_FOLDERS: dict[str, str] = {
     "fish_reel": "12.3. Fishing - Reel",
     "hoe": "4. Pickaxe, Hoe and Catching insects",
     "water": "7. Watering",
+    "chop": "5. Axe and Sickle",
     # Arms raised overhead (used to show off a fresh catch).
     "hold_up": "13. Carrying - Idle",
 }
@@ -77,6 +78,9 @@ LAYERS: dict[str, dict[str, str]] = {
     "weapon-fishing-rod": {"tpl": "Weapons/1.png", "clips": ["fish_wait", "fish_reel"]},
     "tool-hoe": {"tpl": "Weapons/Hoe/1.png", "clips": ["hoe"]},
     "tool-watering": {"tpl": "Weapons/Watering/1.png", "clips": ["water"]},
+    # Mining reuses the hoe body swing; woodcutting has its own axe swing.
+    "tool-pickaxe": {"tpl": "Weapons/Pickaxe/1.png", "clips": ["hoe"]},
+    "tool-axe": {"tpl": "Weapons/Axe/1.png", "clips": ["chop"]},
 }
 
 MAGIC_FX_SRC = PACK.parent / "Others/Arrow/Magic.png"
@@ -199,6 +203,7 @@ def write_manifest(installed: dict[str, list[str]]) -> None:
             "fish_reel": {"frames": 4, "folder": "12.3. Fishing - Reel"},
             "hoe": {"frames": 6, "folder": "4. Pickaxe, Hoe and Catching insects"},
             "water": {"frames": 8, "folder": "7. Watering"},
+            "chop": {"frames": 6, "folder": "5. Axe and Sickle"},
             "hold_up": {"frames": 4, "folder": "13. Carrying - Idle"},
         },
         "starter_appearance": {

@@ -135,6 +135,7 @@ public static class UiPreview
         RenderWidgets(game, dir);
         RenderOverlays(game, dir);
         RenderHomestead(game, dir);
+        RenderGathering(game, dir);
     }
 
     /// <summary>Furnished interior (with decorate overlay) and the yard with a player behind the cottage.</summary>
@@ -222,6 +223,58 @@ public static class UiPreview
                 var fishScreen = holderScreen + new Vector2(0, -27f * positionZoom);
                 sb.Draw(pike, fishScreen, null, Color.White, 0f, new Vector2(pike.Width * 0.5f, pike.Height * 0.5f),
                     size / pike.Width, SpriteEffects.None, 0f);
+            }
+        });
+    }
+
+    /// <summary>Trees and ore rocks, whole and gathered, the town forge, and the chop and mine swings.</summary>
+    private static void RenderGathering(DeathbornGame game, string dir)
+    {
+        Render(game, Path.Combine(dir, "11-gathering.png"), (sb, font) =>
+        {
+            const float positionZoom = 5f;
+            const float visualZoom = positionZoom * 0.5f;
+            var camera = new Vector2(0, 8);
+            var screenCenter = new Vector2(Width / 2f, Height / 2f);
+            var props = new List<Rendering.FoliageInstance>
+            {
+                Rendering.WorldFoliage.CreateTree(new(-96, -30), 0),
+                Rendering.WorldFoliage.CreateTree(new(-56, -30), 0),
+                Rendering.WorldFoliage.CreateTree(new(-16, -30), 1),
+                Rendering.WorldFoliage.CreateTree(new(24, -30), 1, animPhase: 1),
+                Rendering.WorldFoliage.CreateOreRock("copper", false, new(-90, 40)),
+                Rendering.WorldFoliage.CreateOreRock("copper", true, new(-50, 40)),
+                Rendering.WorldFoliage.CreateOreRock("iron", false, new(-10, 40)),
+                Rendering.WorldFoliage.CreateOreRock("iron", true, new(30, 40)),
+                Rendering.WorldFoliage.CreateOreRock("copper", false, new(-90, 72)),
+                Rendering.WorldFoliage.CreateOreRock("iron", true, new(-50, 72)),
+                // The town forge, as placed north of spawn (worldmap/forge.go).
+                Rendering.WorldFoliage.CreateStation("furnace", new(56, 66)),
+                Rendering.WorldFoliage.CreateStation("anvil", new(94, 70)),
+            };
+            // Bottom row and right-hand trees show the gathered state.
+            props[1].Depleted = true;
+            props[3].Depleted = true;
+            props[8].Depleted = true;
+            props[9].Depleted = true;
+
+            var chopper = new PlayerEntity { Id = 5, Name = "Akiru", IsLocal = true, Position = new(80, -26), Target = new(80, -26) };
+            chopper.StartToolSwing(new Vector2(-1, 0), Rendering.Characters.CharacterClip.Chop);
+            chopper.Update(0.2f);
+            var miner = new PlayerEntity { Id = 6, Name = "Akiru", IsLocal = true, Position = new(64, 40), Target = new(64, 40) };
+            miner.StartToolSwing(new Vector2(-1, 0), Rendering.Characters.CharacterClip.Mine);
+            miner.Update(0.2f);
+            var idle = new PlayerEntity { Id = 7, Name = "Akiru", IsLocal = true, Position = new(10, 76), Target = new(10, 76) };
+
+            var drawables = props.Select(p => (Rendering.WorldFoliage.OcclusionDepthBottomY(p), (object)p))
+                .Concat(new[] { chopper, miner, idle }.Select(p => (p.SortY, (object)p)))
+                .OrderBy(d => d.Item1);
+            foreach (var (_, item) in drawables)
+            {
+                if (item is Rendering.FoliageInstance f)
+                    Rendering.WorldFoliage.DrawInstance(sb, f, camera, screenCenter, positionZoom, visualZoom, []);
+                else if (item is PlayerEntity p)
+                    p.Draw(sb, font, screenCenter + (p.Position - camera) * positionZoom, visualZoom);
             }
         });
     }
@@ -316,6 +369,8 @@ public static class UiPreview
             new InventoryItemState { Slot = 9, ItemId = "bone", Count = 2 },
             new InventoryItemState { Slot = 10, ItemId = "slime_gel", Count = 6 },
             new InventoryItemState { Slot = 11, ItemId = "boss_trophy", Count = 1 },
+            new InventoryItemState { Slot = 12, ItemId = "copper_sword", Count = 1 },
+            new InventoryItemState { Slot = 13, ItemId = "iron_sword", Count = 1 },
         ]);
         return inventory;
     }

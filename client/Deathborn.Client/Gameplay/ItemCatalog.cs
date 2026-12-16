@@ -113,8 +113,18 @@ public static class ItemCatalog
         },
         ["farm_sword"] = new()
         {
-            Id = "farm_sword", Name = "Iron Sword", Kind = ItemKind.Weapon, MaxStack = 1, Cooldown = 0f,
+            Id = "farm_sword", Name = "Worn Sword", Kind = ItemKind.Weapon, MaxStack = 1, Cooldown = 0f,
             Description = "A basic sword. Assign to the hotbar and attack with Space or click.",
+        },
+        ["copper_sword"] = new()
+        {
+            Id = "copper_sword", Name = "Copper Sword", Kind = ItemKind.Weapon, MaxStack = 1, Cooldown = 0f,
+            Description = "Forged at the town anvil. Sword strikes deal +2 damage while it is in your bag.",
+        },
+        ["iron_sword"] = new()
+        {
+            Id = "iron_sword", Name = "Iron Sword", Kind = ItemKind.Weapon, MaxStack = 1, Cooldown = 0f,
+            Description = "Forged at the town anvil. Sword strikes deal +4 damage while it is in your bag.",
         },
         ["hoe"] = new()
         {

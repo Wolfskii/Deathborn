@@ -31,13 +31,15 @@ what remains before the MVP.
 - Safe towns (Starter Town, Northhaven, Westmere, Eastwatch, Southport). PvP is
   allowed everywhere else.
 - Combat with data-driven abilities and boss encounters.
-- Usage-based skills, with farming, fishing, and cooking.
+- Usage-based skills, with woodcutting, mining, smithing, farming, fishing, and cooking.
 - Player housing, with fences and farm plots.
 - Past lives, a leaderboard, and the Hall of the Fallen (recent deaths with last words).
 - Inventory, hotbar, friends, cosmetics, and buffs.
 - On death, the character dies and its inventory drops as lootable items.
 
-Still to build: mining nodes (so ores can be found), an anvil or forge, and smithing equipment. Full status:
+Gathering covers woodcutting and mining (copper near spawn, iron deeper in PvP land), and the
+Starter Town forge smelts ore and forges swords. Still to build: armour, tool tiers, and a combat
+balance pass. Full status:
 [docs/MVP_ROADMAP.md](docs/MVP_ROADMAP.md).
 
 ## Tech stack

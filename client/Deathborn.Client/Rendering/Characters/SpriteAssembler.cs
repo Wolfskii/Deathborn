@@ -34,6 +34,10 @@ public sealed class SpriteAssembler
             TryAddFarmTexture("tool-hoe", clip, CharacterLayerId.Weapon);
         else if (clip == CharacterClip.Water)
             TryAddFarmTexture("tool-watering", clip, CharacterLayerId.Weapon);
+        else if (clip == CharacterClip.Mine)
+            TryAddFarmTexture("tool-pickaxe", clip, CharacterLayerId.Weapon);
+        else if (clip == CharacterClip.Chop)
+            TryAddFarmTexture("tool-axe", clip, CharacterLayerId.Weapon);
         else if (clip is CharacterClip.Plant or CharacterClip.HoldUp)
         {
             // Empty-handed farm gesture: no weapon or tool layer.

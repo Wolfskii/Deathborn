@@ -215,6 +215,7 @@ func (c *Client) spawn(ch db.Character) {
 		Stamina:     stamina,
 		Mana:        mana,
 		Nodes:       c.hub.world.NodeList(),
+		Stations:    c.hub.world.StationList(),
 		Zones:       c.hub.world.ZoneList(),
 	}))
 	if savedBuffs, err := c.hub.db.GetCharacterActiveBuffs(ctx, ch.ID); err == nil && len(savedBuffs) > 0 {
@@ -440,6 +441,9 @@ func (c *Client) readPump(database *db.DB) {
 				continue
 			}
 			c.hub.Broadcast(BuildNodeState(d.NodeID, true))
+			if res.PlayerAction != "" {
+				c.hub.Broadcast(BuildPlayerAction(c.characterID, res.PlayerAction, res.DirX, res.DirY, ""))
+			}
 			c.safeSend(BuildGatherResult(res))
 			c.safeSend(BuildInventory(res.Inventory))
 			c.sendSkillXpGain(c.characterID, res.Grant.SkillID, res.Grant.Xp, res.Grant)
@@ -610,6 +614,9 @@ func (c *Client) readPump(database *db.DB) {
 			if damage <= 0 {
 				continue
 			}
+			if d.Ability == "slash" {
+				damage += c.hub.world.SwordStrikeBonus(c.characterID)
+			}
 			if _, _, ok := c.hub.world.Position(d.TargetID); !ok {
 				continue
 			}
@@ -653,6 +660,9 @@ func (c *Client) readPump(database *db.DB) {
 			damage := game.DamageForAbility(d.Ability)
 			if damage <= 0 {
 				continue
+			}
+			if d.Ability == "slash" {
+				damage += c.hub.world.SwordStrikeBonus(c.characterID)
 			}
 			if _, _, ok := c.hub.world.NpcPosition(d.TargetNpcID); !ok {
 				continue
@@ -839,6 +849,29 @@ func (c *Client) readPump(database *db.DB) {
 					SkillID: result.Skill, Xp: result.Xp, Level: result.Level, LeveledUp: result.LeveledUp,
 				})
 			}
+
+		case "smith_action":
+			if !c.spawned {
+				continue
+			}
+			var d SmithActionSendData
+			if json.Unmarshal(env.Data, &d) != nil || d.Station == "" || d.ItemID == "" {
+				continue
+			}
+			result, msg, ok := c.hub.world.ApplySmithAction(c.characterID, d.Station, d.ItemID, d.Slot)
+			if !ok {
+				c.safeSend(encode("error", MessageData{Message: msg}))
+				continue
+			}
+			_ = database.SaveCharacterInventory(context.Background(), c.characterID, game.InventoryToDB(result.Inventory))
+			c.safeSend(BuildInventory(result.Inventory))
+			c.safeSend(encode("smith_result", SmithResultData{
+				Station: d.Station, ItemID: result.ResultID, Name: result.ResultName, Used: result.Used,
+			}))
+			c.hub.Broadcast(BuildPlayerAction(c.characterID, result.PlayerAction, result.DirX, result.DirY, ""))
+			c.sendSkillXpGain(c.characterID, result.Skill, result.GrantedXP, game.SkillGrantResult{
+				SkillID: result.Skill, Xp: result.Xp, Level: result.Level, LeveledUp: result.LeveledUp,
+			})
 
 		case "cook_action":
 			if !c.spawned {

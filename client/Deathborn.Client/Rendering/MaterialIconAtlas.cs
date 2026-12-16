@@ -4,13 +4,14 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Deathborn.Client.Rendering;
 
-/// <summary>16x16 icons for gathered, smelted and looted materials (scripts/install_farm_rpg_materials.py).</summary>
+/// <summary>16x16 icons for gathered, smelted, forged and looted items (scripts/install_farm_rpg_materials.py).</summary>
 public static class MaterialIconAtlas
 {
     private static readonly string[] Ids =
     [
         "logs", "copper_ore", "copper_bar", "iron_ore", "iron_bar",
         "bone", "orc_tusk", "bat_wing", "slime_gel", "boss_trophy",
+        "copper_sword", "iron_sword",
     ];
 
     private static readonly Dictionary<string, Texture2D> Icons = new(StringComparer.Ordinal);

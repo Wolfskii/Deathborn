@@ -68,6 +68,9 @@ public sealed class WelcomeData
     [JsonPropertyName("nodes")]
     public List<ResourceNodeState>? Nodes { get; set; }
 
+    [JsonPropertyName("stations")]
+    public List<StationState>? Stations { get; set; }
+
     [JsonPropertyName("zones")]
     public List<ZoneInfoDto>? Zones { get; set; }
 
@@ -145,6 +148,34 @@ public sealed class FishResultData
 
     [JsonPropertyName("baitUsed")]
     public bool BaitUsed { get; set; }
+}
+
+/// <summary>A town forge station ("furnace" or "anvil"); X/Y is the sprite's bottom centre.</summary>
+public sealed class StationState
+{
+    [JsonPropertyName("kind")]
+    public string Kind { get; set; } = "";
+
+    [JsonPropertyName("x")]
+    public double X { get; set; }
+
+    [JsonPropertyName("y")]
+    public double Y { get; set; }
+}
+
+public sealed class SmithResultData
+{
+    [JsonPropertyName("station")]
+    public string Station { get; set; } = "";
+
+    [JsonPropertyName("itemId")]
+    public string ItemId { get; set; } = "";
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = "";
+
+    [JsonPropertyName("used")]
+    public int Used { get; set; }
 }
 
 public sealed class CookResultData
@@ -790,6 +821,10 @@ public sealed class ResourceNodeState
 
     [JsonPropertyName("depleted")]
     public bool Depleted { get; set; }
+
+    /// <summary>Ore rocks: a double boulder rather than a single one.</summary>
+    [JsonPropertyName("large")]
+    public bool Large { get; set; }
 }
 
 public sealed class GatherResultData

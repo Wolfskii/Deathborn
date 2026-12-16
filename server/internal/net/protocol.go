@@ -243,6 +243,7 @@ type WelcomeData struct {
 	Stamina     float64               `json:"stamina,omitempty"`
 	Mana        float64               `json:"mana,omitempty"`
 	Nodes       []game.NodeInfo       `json:"nodes,omitempty"`
+	Stations    []game.StationInfo    `json:"stations,omitempty"`
 	Zones       []game.ZoneInfo       `json:"zones,omitempty"`
 }
 
@@ -361,6 +362,21 @@ type FishActionSendData struct {
 type CookActionSendData struct {
 	ItemID string `json:"itemId"`
 	Slot   int    `json:"slot"`
+}
+
+// SmithActionSendData asks to use the town furnace or anvil with a held item.
+type SmithActionSendData struct {
+	Station string `json:"station"` // "furnace" or "anvil"
+	ItemID  string `json:"itemId"`
+	Slot    int    `json:"slot"`
+}
+
+// SmithResultData tells the smith what they made and how much they used.
+type SmithResultData struct {
+	Station string `json:"station"`
+	ItemID  string `json:"itemId"`
+	Name    string `json:"name"`
+	Used    int    `json:"used"`
 }
 
 // FishResultData tells the caster which fish they landed.

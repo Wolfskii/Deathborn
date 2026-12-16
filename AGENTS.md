@@ -20,8 +20,8 @@ Client-only presentation (cooldowns, names, VFX timing) may stay in `AbilityCata
 
 ## Zones, resource nodes, mob loot (server-authoritative)
 
-- **Zones:** `shared/zones.json` lists the safe towns (`kind`, `safe`, tile centre or `"anchor": "spawn"`, half size in tiles). Sync with `py -3 scripts/sync_shared_embeds.py`; `TestZonesEmbedMatchesShared` fails when the copy is stale. The server sends zones in `welcome`. Client towns come from `WorldZones.SetServerZones`.
-- **Woodcutting nodes:** one node per tree from `worldmap.Map.TreePositions()`, built in `game.NewWorld`. Gather with `gather {nodeId}`; the server checks reach, level, depletion, and bag space. Rock kinds are defined in `resourceDefs` but not placed yet. The client draws nothing for nodes (`InteractableEntity.Invisible`); the tree sprites come from `WorldFoliage`.
+- **Zones:** `shared/zones.json` lists the safe towns (`kind`, `safe`, tile centre or `"anchor": "spawn"`, half size in tiles). Sync with `py -3 scripts/sync_shared_embeds.py`; `TestZonesEmbedMatchesShared` fails when the copy is stale. The server sends zones in `welcome`. Client towns come from `WorldZones.SetServerZones`. `worldmap/foliage.go` (`townExclusions`) keeps its own copy of the towns so no trees or rocks grow there; `TestFoliageTownsMatchZones` fails when the two differ or a town is not on land. Move a town in both places.
+- **Resource nodes:** one node per tree (`worldmap.Map.TreePositions()`), then one per ore rock (`OrePositions()`), built in `game.NewWorld`. Tree ids come first so they do not shift when rocks change. Gather with `gather {nodeId}`; the server checks reach (64 px), level, depletion, and bag space, and broadcasts a `chop` / `mine` player action. The client keeps node interactables invisible and within 60 px; `WorldFoliage.ApplyResourceNodes` links nodes to sprites, so depleted trees draw as stumps and depleted rocks as bare rock.
 - **Mob and boss loot:** `npcDef.drops` and the shared `bossLoot` table in `game/loot_tables.go`. Loot rolls on the killing blow in `net/mob_loot.go` and lands as ground drops. Item ids must exist in `ItemCatalog.cs` (materials use `ItemKind.Produce`).
 - **Respawn:** killed mobs return 90 s later at their spawn point (`mobRespawn` in `npcs.go`). Bosses do not respawn here.
 
@@ -230,6 +230,19 @@ Cast from land into adjacent water with a **fishing rod**. The existing minigame
 - **Client:** `FishCatalog`, `FishIconAtlas`, `FishingFx`, fishing poses on `CharacterClip.FishWait` / `FishReel`
 
 Keep fish item ids in sync between `FishCatalog.cs` and `server/internal/game/fishing.go`.
+
+### Mining and the town forge
+
+Ore rocks grow in veins and a public furnace and anvil stand in Starter Town. Art is from the Tiny Farm RPG pack.
+
+- **Install:** `python scripts/install_farm_rpg_mining.py` (ore rocks, furnace, anvil), `python scripts/install_farm_rpg_materials.py` (sword icons), `python scripts/install_farm_rpg_player.py` (`chop` clip, `tool-axe` and `tool-pickaxe` layers)
+- **Runtime:** `Content/Decorations/rocks/ore_rocks.png`, `Content/Decorations/workbenches/`, `Content/Icons/materials/*_sword.png`
+- **Veins:** `worldmap/ore_rocks.go` picks a few 24-tile regions and scatters rocks in them, clear of trees and towns. Iron only appears 220+ tiles from spawn (through PvP land); copper starts about 80 tiles out. Rocks are solid props in the foliage index; the client draws and collides them from the node list (`large` picks the double boulder), so only the collider numbers are mirrored in `WorldFoliage.cs`.
+- **Forge:** `worldmap/forge.go` places the furnace and anvil north of spawn (sent as `stations` in `welcome`). The furnace smelts ore into bars (the same recipes a homestead kitchen runs); the anvil forges bars into swords. Wire: `smith_action {station, itemId, slot}` → `smith_result`. The client uses the selected item, or else the best ore or bars in the bag.
+- **Swords:** copper sword (2 copper bars, smithing 1, +2) and iron sword (3 iron bars, smithing 20, +4). The bonus is added to `slash` hits on the server for the best forged sword in the bag (`World.SwordStrikeBonus`), so losing the bag on death loses it.
+- **Server:** `internal/game/forge.go`; **Client:** `WorldScreen.TrySmithAtStation`, `WorldFoliage` (`FoliageKind.Ore`, `FoliageKind.Station`)
+
+Keep forge recipes in sync between `game/forge.go` (`forgeRecipes`) and `WorldScreen.ForgeRecipes`.
 
 ### Homestead cooking
 

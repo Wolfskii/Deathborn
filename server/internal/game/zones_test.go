@@ -98,3 +98,29 @@ func TestNilTerrainHasNoZones(t *testing.T) {
 		t.Fatal("nil terrain should yield an empty index where everything is PvP")
 	}
 }
+
+// Foliage generation keeps its own copy of the town list (worldmap cannot read
+// the game package). It must match zones.json, or trees and ore rocks grow in
+// towns, and every town must stand on land the player can walk on.
+func TestFoliageTownsMatchZones(t *testing.T) {
+	terrain, err := worldmap.LoadEmbedded()
+	if err != nil {
+		t.Fatalf("load embedded map: %v", err)
+	}
+	zones := NewZoneIndex(terrain).zones
+	towns := terrain.TownExclusions()
+	if len(zones) != len(towns) {
+		t.Fatalf("%d zones but %d foliage towns", len(zones), len(towns))
+	}
+	for i, zd := range zones {
+		tr := towns[i]
+		if zd.centerX != tr.CX || zd.centerY != tr.CY || zd.halfW != tr.HalfW || zd.halfH != tr.HalfH {
+			t.Fatalf("%s: zone (%v,%v ±%v,%v) differs from foliage town (%v,%v ±%v,%v)",
+				zd.id, zd.centerX, zd.centerY, zd.halfW, zd.halfH, tr.CX, tr.CY, tr.HalfW, tr.HalfH)
+		}
+		tx, ty := terrain.TileCoords(zd.centerX, zd.centerY)
+		if !terrain.IsLandTile(tx, ty) {
+			t.Fatalf("%s is centred on tile (%d,%d), which is not land", zd.id, tx, ty)
+		}
+	}
+}

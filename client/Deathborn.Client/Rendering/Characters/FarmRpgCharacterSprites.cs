@@ -81,8 +81,9 @@ public static class FarmRpgCharacterSprites
         CharacterClip.Death => "death",
         CharacterClip.FishWait => "fish_wait",
         CharacterClip.FishReel => "fish_reel",
-        CharacterClip.Hoe or CharacterClip.Plant => "hoe",
+        CharacterClip.Hoe or CharacterClip.Plant or CharacterClip.Mine => "hoe",
         CharacterClip.Water => "water",
+        CharacterClip.Chop => "chop",
         CharacterClip.HoldUp => "hold_up",
         _ => "idle",
     };

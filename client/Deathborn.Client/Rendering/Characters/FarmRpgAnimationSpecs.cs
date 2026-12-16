@@ -34,8 +34,9 @@ internal static class FarmRpgAnimationSpecs
         CharacterClip.Death => Death,
         CharacterClip.FishWait => FishWait,
         CharacterClip.FishReel => FishReel,
-        CharacterClip.Hoe or CharacterClip.Plant => Hoe,
+        CharacterClip.Hoe or CharacterClip.Plant or CharacterClip.Mine => Hoe,
         CharacterClip.Water => Water,
+        CharacterClip.Chop => Chop,
         CharacterClip.HoldUp => HoldUp,
         _ => Idle,
     };
@@ -70,6 +71,7 @@ internal static class FarmRpgAnimationSpecs
     public static AnimationSpecification FishReel => Strip(4, 0.09f);
     public static AnimationSpecification Hoe => Strip(6, 0.08f);
     public static AnimationSpecification Water => Strip(8, 0.08f);
+    public static AnimationSpecification Chop => Strip(6, 0.08f);
     public static AnimationSpecification HoldUp => Strip(4, 0.16f);
 
     private static AnimationSpecification Strip(int framesPerDirection, float frameDuration) => new()

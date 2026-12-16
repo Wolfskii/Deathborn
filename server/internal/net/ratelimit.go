@@ -42,6 +42,7 @@ var limitSpecs = map[string]limitSpec{
 	"ability_hit_npc": {20, 10},
 	"ability_use":     {20, 10},
 	"gather":          {5, 1},
+	"smith_action":    {6, 3},
 }
 
 var defaultLimit = limitSpec{40, 20}

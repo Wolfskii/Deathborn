@@ -1,11 +1,12 @@
 using Deathborn.Client.Gameplay;
+using Deathborn.Client.Net;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Deathborn.Client.Rendering;
 
-public enum FoliageKind { Bush, Tree, Rock, WaterRock }
+public enum FoliageKind { Bush, Tree, Rock, WaterRock, Ore, Station }
 
 public sealed class FoliageInstance : IOcclusionHost
 {
@@ -28,6 +29,14 @@ public sealed class FoliageInstance : IOcclusionHost
     /// Leave false (default) for trees/bushes so standing south/in front of them does not ghost.
     /// </summary>
     public bool IsOverheadOccluder;
+    /// <summary>Ore rocks only: "copper" or "iron".</summary>
+    public string Ore = "";
+    /// <summary>Ore rocks only: a double boulder instead of a single one.</summary>
+    public bool Large;
+    /// <summary>Gathered and not grown back yet: trees draw as stumps, ore rocks as bare rock.</summary>
+    public bool Depleted;
+    /// <summary>Forge stations only: "furnace" or "anvil".</summary>
+    public string Station = "";
 
     Vector2 IOcclusionHost.OcclusionAnchor => Position;
     float IOcclusionHost.OcclusionScale => CollisionScale;
@@ -44,7 +53,8 @@ public sealed class FoliageInstance : IOcclusionHost
 
 /// <summary>
 /// Deterministic wilderness foliage (bushes, trees, rocks, water rocks) with circle colliders.
-/// Generation matches server/internal/worldmap/foliage.go.
+/// Generation matches server/internal/worldmap/foliage.go. Ore rocks are the exception: the
+/// server places them and sends their positions as resource nodes (see <see cref="ApplyResourceNodes"/>).
 /// </summary>
 public static class WorldFoliage
 {
@@ -72,7 +82,30 @@ public static class WorldFoliage
     private const float CellSize = 128f;
     /// <summary>Largest collision/occlusion extent seen at last rebuild (query padding).</summary>
     private static float _queryExtent = 48f;
-    private static Texture2D?[] _textures = new Texture2D[13];
+    private static Texture2D?[] _textures = new Texture2D[16];
+    private const int OreTextureIndex = 13;
+    private const int FurnaceTextureIndex = 14;
+    private const int AnvilTextureIndex = 15;
+
+    // Town forge stations, drawn at 1 world px per art px with their base 2 px above the
+    // anchor. Keep in sync with server/internal/worldmap/forge.go (stationCollider*).
+    private const float StationColliderBottomInset = 2f;
+    private const float StationColliderHalf = 8f;
+    private static float StationColliderHeight(FoliageInstance f) => f.Station == "furnace" ? 8f : 6f;
+    private const float FurnaceFlameFps = 8f;
+
+    // Ore rocks: 32x16 cells drawn at 1 world px per art px (2x, like other props, because the
+    // terrain transform is ExteriorTerrainFocusScale). The rectangle collider is in world px from
+    // the rock's anchor (bottom centre). Keep in sync with server/internal/worldmap/ore_rocks.go.
+    private const float OreDrawScale = 2f;
+    private const float OreFootInsetPx = 2f;
+    private const float OreColliderBottomInset = 2f;
+    private const float OreColliderHeight = 8f;
+    private const float OreColliderHalfSingle = 8f;
+    private const float OreColliderHalfDouble = 11f;
+
+    /// <summary>Server resource node id → the tree or ore rock it belongs to.</summary>
+    private static readonly Dictionary<long, FoliageInstance> NodeInstances = new();
     private static float _animTime;
     private static bool _initialized;
 
@@ -138,6 +171,9 @@ public static class WorldFoliage
         _textures[10] = content.Load<Texture2D>("Decorations/FarmRpg/water_rock_1");
         _textures[11] = content.Load<Texture2D>("Decorations/FarmRpg/water_rock_2");
         _textures[12] = content.Load<Texture2D>("Decorations/FarmRpg/water_rock_2");
+        _textures[OreTextureIndex] = content.Load<Texture2D>("Decorations/rocks/ore_rocks");
+        _textures[FurnaceTextureIndex] = content.Load<Texture2D>("Decorations/workbenches/furnace");
+        _textures[AnvilTextureIndex] = content.Load<Texture2D>("Decorations/workbenches/anvil");
         FoliagePixelCollider.Build(_textures[5], _textures[6], _textures[3], _textures[4]);
         OcclusionMaskCache.Build(_textures[0], _textures[1], _textures[2], _textures[3], _textures[4]);
     }
@@ -155,6 +191,147 @@ public static class WorldFoliage
     }
 
     public static void Update(float dt) => _animTime += dt;
+
+    /// <summary>
+    /// Links server resource nodes to the world: trees are matched to the generated tree at the
+    /// same trunk base, ore rocks are added at the positions the server chose. Call after
+    /// <see cref="Initialize"/>, whenever a fresh node list arrives.
+    /// </summary>
+    public static void ApplyResourceNodes(IEnumerable<ResourceNodeState> nodes)
+    {
+        Instances.RemoveAll(f => f.Kind == FoliageKind.Ore);
+        foreach (var f in Instances)
+            f.Depleted = false;
+        RebuildSpatialIndex();
+        NodeInstances.Clear();
+
+        var unmatchedTrees = 0;
+        foreach (var node in nodes)
+        {
+            var pos = new Vector2((float)node.X, (float)node.Y);
+            FoliageInstance? instance;
+            if (node.Kind == "tree")
+            {
+                instance = FindTreeAtTrunk(pos);
+                if (instance == null) unmatchedTrees++;
+            }
+            else if (node.Kind.StartsWith("rock_", StringComparison.Ordinal))
+                instance = AddOreRock(node.Kind["rock_".Length..], node.Large, pos);
+            else
+                instance = null;
+
+            if (instance == null) continue;
+            instance.Depleted = node.Depleted;
+            NodeInstances[node.Id] = instance;
+        }
+
+        RebuildSpatialIndex();
+        if (unmatchedTrees > 0)
+            System.Diagnostics.Debug.WriteLine($"WorldFoliage: {unmatchedTrees} tree nodes have no matching tree sprite");
+    }
+
+    /// <summary>Places the town forge stations the server sent in welcome.</summary>
+    public static void ApplyStations(IEnumerable<StationState> stations)
+    {
+        Instances.RemoveAll(f => f.Kind == FoliageKind.Station);
+        foreach (var s in stations)
+            Instances.Add(CreateStation(s.Kind, new Vector2((float)s.X, (float)s.Y)));
+        RebuildSpatialIndex();
+    }
+
+    /// <summary>A forge station that is not part of the world (previews).</summary>
+    internal static FoliageInstance CreateStation(string kind, Vector2 anchor) =>
+        new()
+        {
+            Kind = FoliageKind.Station,
+            Station = kind,
+            Position = anchor,
+            Scale = OreDrawScale,
+            CollisionScale = OreDrawScale / Config.ExteriorTerrainFocusScale,
+            FootInset = OreFootInsetPx,
+            ColliderMaskId = FoliagePixelCollider.NoMaskId,
+            OcclusionMaskId = OcclusionZone.NoMaskId,
+            BlocksMovement = true,
+        };
+
+    /// <summary>Show a node as gathered (stump / bare rock) or grown back.</summary>
+    public static void SetNodeDepleted(long nodeId, bool depleted)
+    {
+        if (NodeInstances.TryGetValue(nodeId, out var instance))
+            instance.Depleted = depleted;
+    }
+
+    /// <summary>The generated tree whose trunk base (<see cref="SortY"/>) is at <paramref name="trunk"/>.</summary>
+    private static FoliageInstance? FindTreeAtTrunk(Vector2 trunk)
+    {
+        FoliageInstance? found = null;
+        AnyNear(trunk, 32f, f =>
+        {
+            if (f.Kind != FoliageKind.Tree) return false;
+            if (MathF.Abs(f.Position.X - trunk.X) > 0.5f || MathF.Abs(SortY(f) - trunk.Y) > 0.75f) return false;
+            found = f;
+            return true;
+        });
+        return found;
+    }
+
+    private static FoliageInstance AddOreRock(string ore, bool large, Vector2 anchor)
+    {
+        var instance = CreateOreRock(ore, large, anchor);
+        Instances.Add(instance);
+        return instance;
+    }
+
+    /// <summary>An ore rock that is not part of the world (previews).</summary>
+    internal static FoliageInstance CreateOreRock(string ore, bool large, Vector2 anchor) =>
+        new()
+        {
+            Kind = FoliageKind.Ore,
+            Position = anchor,
+            Ore = ore,
+            Large = large,
+            Scale = OreDrawScale,
+            CollisionScale = OreDrawScale / Config.ExteriorTerrainFocusScale,
+            FootInset = OreFootInsetPx,
+            ColliderMaskId = FoliagePixelCollider.NoMaskId,
+            OcclusionMaskId = OcclusionZone.NoMaskId,
+            BlocksMovement = true,
+        };
+
+    /// <summary>A tree that is not part of the world (previews). Variant 0 is a pine, 1 a maple.</summary>
+    internal static FoliageInstance CreateTree(Vector2 feet, int variant, float sizeRoll = 0.5f, int animPhase = 0)
+    {
+        var scale = (0.78f + sizeRoll * 0.38f) * 2.75f;
+        var instance = new FoliageInstance
+        {
+            Kind = FoliageKind.Tree,
+            Position = feet,
+            Variant = variant,
+            Scale = scale,
+            CollisionScale = scale / Config.ExteriorTerrainFocusScale,
+            AnimPhase = animPhase,
+        };
+        ConfigureMetrics(instance);
+        return instance;
+    }
+
+    /// <summary>Rectangle collider of an ore rock or forge station, in world px.</summary>
+    private static void PropColliderBounds(FoliageInstance f, out float left, out float right, out float top, out float bottom)
+    {
+        if (f.Kind == FoliageKind.Station)
+        {
+            left = f.Position.X - StationColliderHalf;
+            right = f.Position.X + StationColliderHalf;
+            bottom = f.Position.Y - StationColliderBottomInset;
+            top = bottom - StationColliderHeight(f);
+            return;
+        }
+        var half = f.Large ? OreColliderHalfDouble : OreColliderHalfSingle;
+        left = f.Position.X - half;
+        right = f.Position.X + half;
+        bottom = f.Position.Y - OreColliderBottomInset;
+        top = bottom - OreColliderHeight;
+    }
 
     // Lift the circle by its radius so its bottom edge sits at the visual foot;
     // otherwise half the collider sticks out below the sprite.
@@ -202,6 +379,12 @@ public static class WorldFoliage
             return CircleOverlapsTreeStem(f, collisionCenter, rx, ry);
         }
 
+        if (f.Kind is FoliageKind.Ore or FoliageKind.Station)
+        {
+            PropColliderBounds(f, out var left, out var right, out var top, out var bottom);
+            return PlayerEntity.EllipseOverlapsRect(collisionCenter, rx, ry, left, right, top, bottom);
+        }
+
         if (FoliagePixelCollider.TryGetMask(f.ColliderMaskId, out var mask) && mask != null)
             return FoliagePixelCollider.EllipseOverlaps(f, mask, collisionCenter, rx, ry);
 
@@ -213,6 +396,12 @@ public static class WorldFoliage
     {
         if (f.Kind == FoliageKind.Tree)
             return PushOutOfTreeStem(f, center, rx, ry);
+
+        if (f.Kind is FoliageKind.Ore or FoliageKind.Station)
+        {
+            PropColliderBounds(f, out var left, out var right, out var top, out var bottom);
+            return PlayerEntity.PushEllipseOutOfRect(center, rx, ry, left, right, top, bottom);
+        }
 
         if (FoliagePixelCollider.TryGetMask(f.ColliderMaskId, out var mask) && mask != null)
             return FoliagePixelCollider.PushOutEllipse(f, mask, center, rx, ry);
@@ -299,6 +488,12 @@ public static class WorldFoliage
         if (f.Kind == FoliageKind.Tree)
         {
             TreeStemColliderBounds(f, out var left, out var right, out var top, out var bottom);
+            return right >= plotLeft && left <= plotRight && bottom >= plotTop && top <= plotBottom;
+        }
+
+        if (f.Kind is FoliageKind.Ore or FoliageKind.Station)
+        {
+            PropColliderBounds(f, out var left, out var right, out var top, out var bottom);
             return right >= plotLeft && left <= plotRight && bottom >= plotTop && top <= plotBottom;
         }
 
@@ -519,7 +714,9 @@ public static class WorldFoliage
     public static bool EntityUnderFoliage(FoliageInstance f, Vector2 feet, float entityRadius)
     {
         _ = entityRadius;
-        if (f.Kind is FoliageKind.Rock or FoliageKind.WaterRock) return false;
+        if (f.Kind is FoliageKind.Rock or FoliageKind.WaterRock or FoliageKind.Ore or FoliageKind.Station) return false;
+        // A stump is too short to hide anyone.
+        if (f.Depleted) return false;
         if (f.OcclusionMaskId == OcclusionZone.NoMaskId && !f.OcclusionOverride.IsSet) return false;
 
         return OcclusionZone.EntityEllipseOverlaps(
@@ -655,6 +852,24 @@ public static class WorldFoliage
                 continue;
             }
 
+            if (f.Kind is FoliageKind.Ore or FoliageKind.Station)
+            {
+                PropColliderBounds(f, out var left, out var right, out var top, out var bottom);
+                var thickness = MathF.Max(2f, 2f * zoom);
+                var screenLeft = (left - camera.X) * zoom + screenCenter.X;
+                var screenTop = (top - camera.Y) * zoom + screenCenter.Y;
+                DrawPrimitives.DrawRectOutline(
+                    sb,
+                    new Rectangle(
+                        (int)screenLeft,
+                        (int)screenTop,
+                        Math.Max(1, (int)MathF.Ceiling((right - left) * zoom)),
+                        Math.Max(1, (int)MathF.Ceiling((bottom - top) * zoom))),
+                    Color.Lime,
+                    thickness);
+                continue;
+            }
+
             if (FoliagePixelCollider.TryGetMask(f.ColliderMaskId, out var mask) && mask != null)
             {
                 FoliagePixelCollider.DrawDebugMask(sb, f, mask, camera, screenCenter, zoom);
@@ -674,7 +889,7 @@ public static class WorldFoliage
         GetVisible(map, camera, screenCenter, zoom, VisibleScratch);
         foreach (var f in VisibleScratch)
         {
-            if (f.Kind is FoliageKind.Rock or FoliageKind.WaterRock) continue;
+            if (f.Kind is FoliageKind.Rock or FoliageKind.WaterRock or FoliageKind.Ore or FoliageKind.Station || f.Depleted) continue;
             if (f.OcclusionMaskId == OcclusionZone.NoMaskId && !f.OcclusionOverride.IsSet) continue;
             OcclusionZone.DrawDebug(sb, f, camera, screenCenter, zoom, OcclusionDebugColor);
         }
@@ -703,6 +918,8 @@ public static class WorldFoliage
         FoliageKind.Tree => _textures[f.Variant == 0 ? 3 : 4],
         FoliageKind.Rock => _textures[5 + f.Variant],
         FoliageKind.WaterRock => _textures[9 + f.Variant],
+        FoliageKind.Ore => _textures[OreTextureIndex],
+        FoliageKind.Station => _textures[f.Station == "furnace" ? FurnaceTextureIndex : AnvilTextureIndex],
         _ => null,
     };
 
@@ -712,6 +929,9 @@ public static class WorldFoliage
         FoliageKind.Tree => (32, 48, 1, 1f),
         FoliageKind.Rock => (16, 16, 1, 1f),
         FoliageKind.WaterRock => (32, 32, 1, 1f),
+        FoliageKind.Ore => (32, 16, 1, 1f),
+        FoliageKind.Station when f.Station == "furnace" => (32, 32, 1, 1f),
+        FoliageKind.Station => (32, 26, 1, 1f),
         _ => (16, 16, 1, 1f),
     };
 
@@ -719,6 +939,23 @@ public static class WorldFoliage
     {
         switch (f.Kind)
         {
+            case FoliageKind.Ore:
+            {
+                // Columns: bare rock, copper, iron. Rows: single, double boulder.
+                var col = f.Depleted ? 0 : f.Ore == "iron" ? 2 : 1;
+                return new Rectangle(col * frameW, f.Large ? frameH : 0, frameW, frameH);
+            }
+            case FoliageKind.Station when f.Station == "furnace":
+                // Frame 0 is the cold furnace; 1-4 are the fire, which never goes out in town.
+                return new Rectangle((1 + (int)(_animTime * FurnaceFlameFps) % 4) * frameW, 0, frameW, frameH);
+            case FoliageKind.Station:
+                return new Rectangle(0, 0, frameW, frameH);
+            case FoliageKind.Tree when f.Depleted && f.Variant == 0:
+                // Pine stump: column 6 of the pine sheet, bottom-aligned with the tree.
+                return new Rectangle(192, 0, frameW, frameH);
+            case FoliageKind.Tree when f.Depleted:
+                // Maple stumps sit in row y=96 (x=64 is the snowy one, so skip it).
+                return new Rectangle((f.AnimPhase & 1) * 32, 96, frameW, frameH);
             case FoliageKind.Bush:
                 return new Rectangle((f.Variant % 3) * 48, 0, frameW, frameH);
             case FoliageKind.Tree when f.Variant == 0:

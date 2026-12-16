@@ -57,6 +57,10 @@
       "frames": 8,
       "folder": "7. Watering"
     },
+    "chop": {
+      "frames": 6,
+      "folder": "5. Axe and Sickle"
+    },
     "hold_up": {
       "frames": 4,
       "folder": "13. Carrying - Idle"
@@ -83,6 +87,7 @@
       "Characters/FarmRpg/layers/skin-1/fish_reel.png",
       "Characters/FarmRpg/layers/skin-1/hoe.png",
       "Characters/FarmRpg/layers/skin-1/water.png",
+      "Characters/FarmRpg/layers/skin-1/chop.png",
       "Characters/FarmRpg/layers/skin-1/hold_up.png"
     ],
     "skin-2": [
@@ -98,6 +103,7 @@
       "Characters/FarmRpg/layers/skin-2/fish_reel.png",
       "Characters/FarmRpg/layers/skin-2/hoe.png",
       "Characters/FarmRpg/layers/skin-2/water.png",
+      "Characters/FarmRpg/layers/skin-2/chop.png",
       "Characters/FarmRpg/layers/skin-2/hold_up.png"
     ],
     "skin-3": [
@@ -113,6 +119,7 @@
       "Characters/FarmRpg/layers/skin-3/fish_reel.png",
       "Characters/FarmRpg/layers/skin-3/hoe.png",
       "Characters/FarmRpg/layers/skin-3/water.png",
+      "Characters/FarmRpg/layers/skin-3/chop.png",
       "Characters/FarmRpg/layers/skin-3/hold_up.png"
     ],
     "skin-4": [
@@ -128,6 +135,7 @@
       "Characters/FarmRpg/layers/skin-4/fish_reel.png",
       "Characters/FarmRpg/layers/skin-4/hoe.png",
       "Characters/FarmRpg/layers/skin-4/water.png",
+      "Characters/FarmRpg/layers/skin-4/chop.png",
       "Characters/FarmRpg/layers/skin-4/hold_up.png"
     ],
     "eyes-male-brown": [
@@ -143,6 +151,7 @@
       "Characters/FarmRpg/layers/eyes-male-brown/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-male-brown/hoe.png",
       "Characters/FarmRpg/layers/eyes-male-brown/water.png",
+      "Characters/FarmRpg/layers/eyes-male-brown/chop.png",
       "Characters/FarmRpg/layers/eyes-male-brown/hold_up.png"
     ],
     "eyes-male-blue": [
@@ -158,6 +167,7 @@
       "Characters/FarmRpg/layers/eyes-male-blue/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-male-blue/hoe.png",
       "Characters/FarmRpg/layers/eyes-male-blue/water.png",
+      "Characters/FarmRpg/layers/eyes-male-blue/chop.png",
       "Characters/FarmRpg/layers/eyes-male-blue/hold_up.png"
     ],
     "eyes-male-green": [
@@ -173,6 +183,7 @@
       "Characters/FarmRpg/layers/eyes-male-green/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-male-green/hoe.png",
       "Characters/FarmRpg/layers/eyes-male-green/water.png",
+      "Characters/FarmRpg/layers/eyes-male-green/chop.png",
       "Characters/FarmRpg/layers/eyes-male-green/hold_up.png"
     ],
     "eyes-male-black": [
@@ -188,6 +199,7 @@
       "Characters/FarmRpg/layers/eyes-male-black/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-male-black/hoe.png",
       "Characters/FarmRpg/layers/eyes-male-black/water.png",
+      "Characters/FarmRpg/layers/eyes-male-black/chop.png",
       "Characters/FarmRpg/layers/eyes-male-black/hold_up.png"
     ],
     "eyes-female-brown": [
@@ -203,6 +215,7 @@
       "Characters/FarmRpg/layers/eyes-female-brown/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-female-brown/hoe.png",
       "Characters/FarmRpg/layers/eyes-female-brown/water.png",
+      "Characters/FarmRpg/layers/eyes-female-brown/chop.png",
       "Characters/FarmRpg/layers/eyes-female-brown/hold_up.png"
     ],
     "eyes-female-blue": [
@@ -218,6 +231,7 @@
       "Characters/FarmRpg/layers/eyes-female-blue/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-female-blue/hoe.png",
       "Characters/FarmRpg/layers/eyes-female-blue/water.png",
+      "Characters/FarmRpg/layers/eyes-female-blue/chop.png",
       "Characters/FarmRpg/layers/eyes-female-blue/hold_up.png"
     ],
     "eyes-female-green": [
@@ -233,6 +247,7 @@
       "Characters/FarmRpg/layers/eyes-female-green/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-female-green/hoe.png",
       "Characters/FarmRpg/layers/eyes-female-green/water.png",
+      "Characters/FarmRpg/layers/eyes-female-green/chop.png",
       "Characters/FarmRpg/layers/eyes-female-green/hold_up.png"
     ],
     "eyes-female-black": [
@@ -248,6 +263,7 @@
       "Characters/FarmRpg/layers/eyes-female-black/fish_reel.png",
       "Characters/FarmRpg/layers/eyes-female-black/hoe.png",
       "Characters/FarmRpg/layers/eyes-female-black/water.png",
+      "Characters/FarmRpg/layers/eyes-female-black/chop.png",
       "Characters/FarmRpg/layers/eyes-female-black/hold_up.png"
     ],
     "hair-josh-brown": [
@@ -263,6 +279,7 @@
       "Characters/FarmRpg/layers/hair-josh-brown/fish_reel.png",
       "Characters/FarmRpg/layers/hair-josh-brown/hoe.png",
       "Characters/FarmRpg/layers/hair-josh-brown/water.png",
+      "Characters/FarmRpg/layers/hair-josh-brown/chop.png",
       "Characters/FarmRpg/layers/hair-josh-brown/hold_up.png"
     ],
     "hair-josh-black": [
@@ -278,6 +295,7 @@
       "Characters/FarmRpg/layers/hair-josh-black/fish_reel.png",
       "Characters/FarmRpg/layers/hair-josh-black/hoe.png",
       "Characters/FarmRpg/layers/hair-josh-black/water.png",
+      "Characters/FarmRpg/layers/hair-josh-black/chop.png",
       "Characters/FarmRpg/layers/hair-josh-black/hold_up.png"
     ],
     "hair-josh-blonde": [
@@ -293,6 +311,7 @@
       "Characters/FarmRpg/layers/hair-josh-blonde/fish_reel.png",
       "Characters/FarmRpg/layers/hair-josh-blonde/hoe.png",
       "Characters/FarmRpg/layers/hair-josh-blonde/water.png",
+      "Characters/FarmRpg/layers/hair-josh-blonde/chop.png",
       "Characters/FarmRpg/layers/hair-josh-blonde/hold_up.png"
     ],
     "hair-josh-ginger": [
@@ -308,6 +327,7 @@
       "Characters/FarmRpg/layers/hair-josh-ginger/fish_reel.png",
       "Characters/FarmRpg/layers/hair-josh-ginger/hoe.png",
       "Characters/FarmRpg/layers/hair-josh-ginger/water.png",
+      "Characters/FarmRpg/layers/hair-josh-ginger/chop.png",
       "Characters/FarmRpg/layers/hair-josh-ginger/hold_up.png"
     ],
     "hair-lyria-brown": [
@@ -323,6 +343,7 @@
       "Characters/FarmRpg/layers/hair-lyria-brown/fish_reel.png",
       "Characters/FarmRpg/layers/hair-lyria-brown/hoe.png",
       "Characters/FarmRpg/layers/hair-lyria-brown/water.png",
+      "Characters/FarmRpg/layers/hair-lyria-brown/chop.png",
       "Characters/FarmRpg/layers/hair-lyria-brown/hold_up.png"
     ],
     "hair-lyria-black": [
@@ -338,6 +359,7 @@
       "Characters/FarmRpg/layers/hair-lyria-black/fish_reel.png",
       "Characters/FarmRpg/layers/hair-lyria-black/hoe.png",
       "Characters/FarmRpg/layers/hair-lyria-black/water.png",
+      "Characters/FarmRpg/layers/hair-lyria-black/chop.png",
       "Characters/FarmRpg/layers/hair-lyria-black/hold_up.png"
     ],
     "hair-lyria-blonde": [
@@ -353,6 +375,7 @@
       "Characters/FarmRpg/layers/hair-lyria-blonde/fish_reel.png",
       "Characters/FarmRpg/layers/hair-lyria-blonde/hoe.png",
       "Characters/FarmRpg/layers/hair-lyria-blonde/water.png",
+      "Characters/FarmRpg/layers/hair-lyria-blonde/chop.png",
       "Characters/FarmRpg/layers/hair-lyria-blonde/hold_up.png"
     ],
     "hair-lyria-ginger": [
@@ -368,6 +391,7 @@
       "Characters/FarmRpg/layers/hair-lyria-ginger/fish_reel.png",
       "Characters/FarmRpg/layers/hair-lyria-ginger/hoe.png",
       "Characters/FarmRpg/layers/hair-lyria-ginger/water.png",
+      "Characters/FarmRpg/layers/hair-lyria-ginger/chop.png",
       "Characters/FarmRpg/layers/hair-lyria-ginger/hold_up.png"
     ],
     "outfit-farm-blue": [
@@ -383,6 +407,7 @@
       "Characters/FarmRpg/layers/outfit-farm-blue/fish_reel.png",
       "Characters/FarmRpg/layers/outfit-farm-blue/hoe.png",
       "Characters/FarmRpg/layers/outfit-farm-blue/water.png",
+      "Characters/FarmRpg/layers/outfit-farm-blue/chop.png",
       "Characters/FarmRpg/layers/outfit-farm-blue/hold_up.png"
     ],
     "outfit-farm-green": [
@@ -398,6 +423,7 @@
       "Characters/FarmRpg/layers/outfit-farm-green/fish_reel.png",
       "Characters/FarmRpg/layers/outfit-farm-green/hoe.png",
       "Characters/FarmRpg/layers/outfit-farm-green/water.png",
+      "Characters/FarmRpg/layers/outfit-farm-green/chop.png",
       "Characters/FarmRpg/layers/outfit-farm-green/hold_up.png"
     ],
     "outfit-farm-red": [
@@ -413,6 +439,7 @@
       "Characters/FarmRpg/layers/outfit-farm-red/fish_reel.png",
       "Characters/FarmRpg/layers/outfit-farm-red/hoe.png",
       "Characters/FarmRpg/layers/outfit-farm-red/water.png",
+      "Characters/FarmRpg/layers/outfit-farm-red/chop.png",
       "Characters/FarmRpg/layers/outfit-farm-red/hold_up.png"
     ],
     "weapon-sword": [
@@ -436,6 +463,12 @@
     ],
     "tool-watering": [
       "Characters/FarmRpg/layers/tool-watering/water.png"
+    ],
+    "tool-pickaxe": [
+      "Characters/FarmRpg/layers/tool-pickaxe/hoe.png"
+    ],
+    "tool-axe": [
+      "Characters/FarmRpg/layers/tool-axe/chop.png"
     ]
   }
 }
